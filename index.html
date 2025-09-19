@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive 3D Cube</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Interactive 3D Cube</h1>
+            <p class="subtitle">Control the 3D cube with buttons, sliders, and keyboard shortcuts</p>
+        </header>
+        
+        <div class="app-container">
+            <div class="scene">
+                <div class="cube" id="cube">
+                    <div class="cube-face front"><i class="fas fa-cube"></i></div>
+                    <div class="cube-face back"><i class="fas fa-cube"></i></div>
+                    <div class="cube-face right"><i class="fas fa-cube"></i></div>
+                    <div class="cube-face left"><i class="fas fa-cube"></i></div>
+                    <div class="cube-face top"><i class="fas fa-cube"></i></div>
+                    <div class="cube-face bottom"><i class="fas fa-cube"></i></div>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <button class="control-btn" id="rotate-x-btn"><i class="fas fa-arrows-alt-v"></i> Rotate X</button>
+                <button class="control-btn" id="rotate-y-btn"><i class="fas fa-arrows-alt-h"></i> Rotate Y</button>
+                <button class="control-btn" id="rotate-z-btn"><i class="fas fa-sync"></i> Rotate Z</button>
+                <button class="control-btn" id="reset-btn"><i class="fas fa-undo"></i> Reset</button>
+            </div>
+            
+            <div class="slider-container">
+                <label for="rotation-speed">Rotation Speed</label>
+                <input type="range" id="rotation-speed" class="slider" min="0" max="100" value="50">
+            </div>
+            
+            <div class="slider-container">
+                <label for="perspective">Perspective</label>
+                <input type="range" id="perspective" class="slider" min="400" max="2000" value="1000">
+            </div>
+            
+            <div class="preset-buttons">
+                <button class="preset-btn" data-rotation="0,0,0">Front View</button>
+                <button class="preset-btn" data-rotation="0,90,0">Right View</button>
+                <button class="preset-btn" data-rotation="0,180,0">Back View</button>
+                <button class="preset-btn" data-rotation="0,270,0">Left View</button>
+                <button class="preset-btn" data-rotation="90,0,0">Top View</button>
+                <button class="preset-btn" data-rotation="-90,0,0">Bottom View</button>
+            </div>
+            
+            <div class="instructions">
+                <h3>How to Use</h3>
+                <p>Use the buttons to rotate the cube along different axes, adjust the sliders to change rotation speed and perspective, or click on preset views. You can also use keyboard shortcuts: X, Y, Z for rotation axes, and R for reset.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const cube = document.getElementById('cube');
+            const rotationSpeedSlider = document.getElementById('rotation-speed');
+            const perspectiveSlider = document.getElementById('perspective');
+            const scene = document.querySelector('.scene');
+            let rotationX = 0;
+            let rotationY = 0;
+            let rotationZ = 0;
+            let isRotating = false;
+            let rotationInterval;
+            let currentRotationAxis = 'y';
+            
+            // Set initial rotation
+            updateCubeTransform();
+            
+            // Button event listeners
+            document.getElementById('rotate-x-btn').addEventListener('click', () => {
+                toggleRotation('x');
+            });
+            
+            document.getElementById('rotate-y-btn').addEventListener('click', () => {
+                toggleRotation('y');
+            });
+            
+            document.getElementById('rotate-z-btn').addEventListener('click', () => {
+                toggleRotation('z');
+            });
+            
+            document.getElementById('reset-btn').addEventListener('click', resetCube);
+            
+            // Slider event listeners
+            rotationSpeedSlider.addEventListener('input', updateRotationSpeed);
+            
+            perspectiveSlider.addEventListener('input', function() {
+                scene.style.perspective = `${this.value}px`;
+            });
+            
+            // Preset buttons
+            document.querySelectorAll('.preset-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    stopRotation();
+                    const rotation = this.dataset.rotation.split(',').map(Number);
+                    rotationX = rotation[0];
+                    rotationY = rotation[1];
+                    rotationZ = rotation[2];
+                    updateCubeTransform();
+                });
+            });
+            
+            // Keyboard controls
+            document.addEventListener('keydown', function(e) {
+                switch(e.key.toLowerCase()) {
+                    case 'x':
+                        toggleRotation('x');
+                        break;
+                    case 'y':
+                        toggleRotation('y');
+                        break;
+                    case 'z':
+                        toggleRotation('z');
+                        break;
+                    case 'r':
+                        resetCube();
+                        break;
+                }
+            });
+            
+            // Functions
+            function toggleRotation(axis) {
+                if (isRotating && currentRotationAxis === axis) {
+                    stopRotation();
+                } else {
+                    stopRotation();
+                    currentRotationAxis = axis;
+                    startRotation(axis);
+                }
+            }
+            
+            function startRotation(axis) {
+                isRotating = true;
+                const speed = rotationSpeedSlider.value / 500;
+                
+                rotationInterval = setInterval(() => {
+                    switch(axis) {
+                        case 'x':
+                            rotationX += speed;
+                            break;
+                        case 'y':
+                            rotationY += speed;
+                            break;
+                        case 'z':
+                            rotationZ += speed;
+                            break;
+                    }
+                    updateCubeTransform();
+                }, 16);
+            }
+            
+            function stopRotation() {
+                clearInterval(rotationInterval);
+                isRotating = false;
+            }
+            
+            function updateRotationSpeed() {
+                if (isRotating) {
+                    stopRotation();
+                    startRotation(currentRotationAxis);
+                }
+            }
+            
+            function resetCube() {
+                stopRotation();
+                rotationX = 0;
+                rotationY = 0;
+                rotationZ = 0;
+                updateCubeTransform();
+            }
+            
+            function updateCubeTransform() {
+                cube.style.transform = `translateZ(-150px) rotateX(${rotationX}deg) rotateY(${rotationY}deg) rotateZ(${rotationZ}deg)`;
+            }
+            
+            // Add some initial animation for demo purposes
+            setTimeout(() => {
+                rotationY = 45;
+                rotationX = 20;
+                updateCubeTransform();
+            }, 500);
+        });
+    </script>
+</body>
+</html>
